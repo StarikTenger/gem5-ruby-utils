@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Convert CSV state machine descriptions to graph images (PNG or SVG).
+
+Processes all .csv files in a directory and generates corresponding .dot files
+and image files (PNG or SVG). Optionally generates HTML-formatted DOT files for prettier output
+and colorful graphs.
+
+Usage:
+    csv-graphs [--html] [--color] [--merge-edges] [--svg] [input_dir] [output_dir]
+
+Examples:
+    csv-graphs                          # Process current directory, output PNG
+    csv-graphs --html                   # Same as above but with HTML formatting
+    csv-graphs --color                  # Output colorful PNG graphs
+    csv-graphs --html --color           # HTML + colors
+    csv-graphs --svg                    # Output SVG instead of PNG
+    csv-graphs --html --svg input_dir   # Both HTML and SVG
+    csv-graphs --html --color --merge-edges --svg . output/  # All features
+"""
+
+import os
+import sys
+import subprocess
+from pathlib import Path
+
+
+def run_command(cmd, description=""):
+    """Execute a shell command and return success status"""
+    try:
+        result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+        if result.returncode != 0:
+            if description:
+                print(f"Error {description}:")
+            print(result.stderr)
+            return False
+        return True
+    except Exception as e:
+        print(f"Error executing command: {e}")
+        return False
+
+
+def csv_to_graphs(input_dir=".", output_dir=None, use_html=False, use_color=False, merge_edges=False, output_format="png"):
+    """
+    Convert all CSV files in input_dir to graph images.
+    
+    Args:
+        input_dir: Directory containing CSV files
+        output_dir: Directory to output image files (defaults to input_dir)
+        use_html: If True, use HTML formatting for better visuals
+        use_color: If True, use colorful nodes and edges
+        output_format: Output format ('png' or 'svg')
+    """
+    # Default output_dir to input_dir if not specified
+    if output_dir is None:
+        output_dir = input_dir
+    
+    # Create output directory if it doesn't exist
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    
+    input_path = Path(input_dir)
+    output_path = Path(output_dir)
+    
+    if not input_path.exists():
+        print(f"Error: Input directory '{input_dir}' does not exist")
+        return False
+    
+    # Find all CSV files in input directory
+    csv_files = list(input_path.glob("*.csv"))
+    
+    if not csv_files:
+        print(f"No CSV files found in '{input_dir}'")
+        return False
+    
+    print(f"Found {len(csv_files)} CSV file(s)")
+    
+    # Get the directory where this script is located
+    script_dir = Path(__file__).parent
+    csv_to_dot_script = script_dir / "csv_to_dot.py"
+    
+    if not csv_to_dot_script.exists():
+        print(f"Error: csv_to_dot.py not found in {script_dir}")
+        return False
+    
+    success_count = 0
+    fail_count = 0
+    
+    for csv_file in sorted(csv_files):
+        csv_name = csv_file.stem  # filename without extension
+        
+        # Generate DOT file
+        if use_html:
+            dot_file = output_path / f"{csv_name}-html.dot"
+            cmd = f"python3 {csv_to_dot_script}"
+            if use_color:
+                cmd += " --color"
+            if merge_edges:
+                cmd += " --merge-edges"
+            cmd += f" --html {csv_file} {dot_file}"
+        else:
+            dot_file = output_path / f"{csv_name}.dot"
+            cmd = f"python3 {csv_to_dot_script}"
+            if use_color:
+                cmd += " --color"
+            if merge_edges:
+                cmd += " --merge-edges"
+            cmd += f" {csv_file} {dot_file}"
+        
+        print(f"\nProcessing {csv_file.name}...")
+        
+        if not run_command(cmd, f"converting {csv_file.name} to DOT"):
+            print(f"  ✗ Failed to convert CSV to DOT")
+            fail_count += 1
+            continue
+        
+        print(f"  ✓ Generated {dot_file.name}")
+        
+        # Convert DOT to image file
+        image_file = output_path / f"{csv_name}.{output_format}"
+        cmd = f"dot -T{output_format} {dot_file} -o {image_file}"
+        
+        if not run_command(cmd, f"converting DOT to {output_format.upper()}"):
+            print(f"  ✗ Failed to convert DOT to {output_format.upper()}")
+            fail_count += 1
+            continue
+        
+        print(f"  ✓ Generated {image_file.name}")
+        success_count += 1
+    
+    # Summary
+    print(f"\n{'='*50}")
+    print(f"Conversion complete!")
+    print(f"  Successful: {success_count}")
+    print(f"  Failed: {fail_count}")
+    print(f"  Output format: {output_format.upper()}")
+    print(f"  Output directory: {output_path.absolute()}")
+    
+    return fail_count == 0
+
+
+def main():
+    use_html = False
+    use_color = False
+    merge_edges = False
+    output_format = "png"
+    args = sys.argv[1:]
+    
+    # Check for --html flag
+    if "--html" in args:
+        use_html = True
+        args.remove("--html")
+    
+    # Check for --color flag
+    if "--color" in args:
+        use_color = True
+        args.remove("--color")
+
+    # Check for --merge-edges flag
+    if "--merge-edges" in args:
+        merge_edges = True
+        args.remove("--merge-edges")
+    
+    # Check for --svg flag
+    if "--svg" in args:
+        output_format = "svg"
+        args.remove("--svg")
+    
+    # Parse positional arguments
+    if len(args) == 0:
+        input_dir = "."
+        output_dir = None
+    elif len(args) == 1:
+        input_dir = args[0]
+        output_dir = None
+    elif len(args) == 2:
+        input_dir = args[0]
+        output_dir = args[1]
+    else:
+        print("Error: Too many arguments")
+        print(__doc__)
+        sys.exit(1)
+    
+    # Run conversion
+    success = csv_to_graphs(input_dir, output_dir, use_html, use_color, merge_edges, output_format)
+    sys.exit(0 if success else 1)
+
+
+if __name__ == "__main__":
+    main()

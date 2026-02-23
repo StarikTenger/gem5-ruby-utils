@@ -1,0 +1,5 @@
+State,GetS,GetM,PutS-NotLast,PutS-Last,PutM+data from Owner,PutM+data from Non-Owner,Data
+I,"Send data to Req, add Req to Sharers/S","Send data to Req, set Owner to Req/M","Send Put-Ack to Req","Send Put-Ack to Req",,"Send Put-Ack to Req",
+S,"Send data to Req, add Req to Sharers","Send data to Req, send Inv to Sharers, clear Sharers, set Owner to Req/M","Remove Req from Sharers, send Put-Ack to Req","Remove Req from Sharers, send Put-Ack to Req/I",,"Remove Req from Sharers, send Put-Ack to Req",
+M,"Send Fwd-GetS to Owner, add Req and Owner to Sharers, clear Owner/S^D","Send Fwd-GetM to Owner, set Owner to Req","Send Put-Ack to Req","Send Put-Ack to Req","Copy data to memory, clear Owner, send Put-Ack to Req/I","Send Put-Ack to Req",
+S^D,Stall,Stall,"Remove Req from Sharers, send Put-Ack to Req","Remove Req from Sharers, send Put-Ack to Req",,"Remove Req from Sharers, send Put-Ack to Req","Copy data to memory/S"

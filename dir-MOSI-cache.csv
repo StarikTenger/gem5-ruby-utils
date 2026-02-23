@@ -1,0 +1,16 @@
+State,Load,Store,Replacement,Fwd-GetS,Fwd-GetM,Inv,Put-Ack,Data from Dir (ack=0),Data from Dir (ack>0),Data from Owner,Ack-Count from Dir,Inv-Ack,Last-Inv-Ack
+I,Send GetS to Dir/IS^D,Send GetM to Dir/IM^AD,,,,,,,,,,
+IS^D,Stall,Stall,Stall,,,"Stall",-/S,,-/S,,,,
+IM^AD,Stall,Stall,Stall,Stall,Stall,,-/M,-/IM^A,-/M,ack--,,,
+IM^A,Stall,Stall,Stall,Stall,Stall,,,,,,ack--,-/M
+S,Hit,Send GetM to Dir/SM^AD,Send PutS to Dir/SI^A,,,Send Inv-Ack to Req/I,,,,,,,
+SM^AD,Hit,Stall,Stall,Stall,Stall,Send Inv-Ack to Req/IM^AD,-/M,-/SM^A,,,
+SM^A,Hit,Stall,Stall,Stall,Stall,,,,,,ack--,-/M
+M,Hit,Hit,Send PutM + data to Dir/MI^A,Send data to Req/O,Send data to Req/I,,,,,,,
+MI^A,Stall,Stall,Stall,Send data to Req/OI^A,Send data to Req/II^A,,-/I,,,,,,
+O,Hit,Send GetM to Dir/OM^AC,Send PutO + data to Dir/OI^A,Send data to Req,Send data to Req/I,,,,,,,
+OM^AC,Hit,Stall,Stall,Stall,Stall,Send Inv-Ack to Req/I,-/OM^A,,,,,ack--,
+OM^A,Hit,Stall,Stall,Stall,Stall,,,,,,ack--,-/M
+OI^A,Stall,Stall,Stall,Send data to Req,Send data to Req/II^A,,-/I,,,,,,
+SI^A,Stall,Stall,Stall,,,Send Inv-Ack to Req/II^A,-/I,,,,,,
+II^A,Stall,Stall,Stall,,,,-/I,,,,,,
